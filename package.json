@@ -1,0 +1,13 @@
+{
+  "name": "cv-generator-pro",
+  "version": "1.0.0",
+  "description": "Generador de CV profesional con IA (Claude) + descarga en PDF",
+  "private": true,
+  "scripts": {
+    "dev": "vercel dev",
+    "deploy": "vercel --prod"
+  },
+  "devDependencies": {
+    "vercel": "^37.0.0"
+  }
+}

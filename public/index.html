@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CV Pro — Generador de CV con IA</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: #0f0e17;
+  color: #fffffe;
+  min-height: 100vh;
+  line-height: 1.6;
+}
+
+/* ===== CSS VARIABLES ===== */
+:root {
+  --pri: #7c3aed;
+  --pri-light: #a78bfa;
+  --pri-dark: #5b21b6;
+  --pri-bg: #1e1b4b;
+  --acc: #10b981;
+  --acc-light: #6ee7b7;
+  --acc-bg: #064e3b;
+  --warn: #f59e0b;
+  --danger: #ef4444;
+  --surface: #1c1b29;
+  --surface2: #252437;
+  --surface3: #2e2c47;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.14);
+  --text: #fffffe;
+  --text2: #a0a0b8;
+  --text3: #6b6b80;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+}
+
+/* ===== LAYOUT ===== */
+.app { max-width: 880px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+
+/* ===== HERO ===== */
+.hero {
+  text-align: center;
+  padding: 3rem 1.5rem 2.5rem;
+  background: linear-gradient(135deg, #1e1b4b 0%, #064e3b 100%);
+  border-radius: var(--radius-xl);
+  margin-bottom: 2rem;
+  border: 1px solid rgba(124,58,237,0.3);
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -60px; right: -60px;
+  width: 200px; height: 200px;
+  background: radial-gradient(circle, rgba(124,58,237,0.2) 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  bottom: -40px; left: -40px;
+  width: 160px; height: 160px;
+  background: radial-gradient(circle, rgba(16,185,129,0.15) 0%, transparent 70%);
+  pointer-events: none;
+}
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(124,58,237,0.2);
+  color: var(--pri-light);
+  font-size: 12px; font-weight: 600;
+  padding: 4px 14px; border-radius: 20px;
+  margin-bottom: 1rem;
+  border: 1px solid rgba(124,58,237,0.4);
+  letter-spacing: .5px;
+}
+.hero h1 {
+  font-size: clamp(1.6rem, 5vw, 2.4rem);
+  font-weight: 700;
+  background: linear-gradient(135deg, #fff 30%, #a78bfa 70%, #6ee7b7 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: .6rem;
+  line-height: 1.2;
+}
+.hero p { font-size: 15px; color: var(--text2); max-width: 480px; margin: 0 auto; }
+
+/* ===== STEPPER ===== */
+.steps {
+  display: flex; gap: 6px;
+  margin-bottom: 1.75rem;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.steps::-webkit-scrollbar { height: 3px; }
+.steps::-webkit-scrollbar-track { background: transparent; }
+.steps::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+.step {
+  flex: 1; min-width: 90px;
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  transition: all .25s;
+  font-size: 12px; color: var(--text3);
+  white-space: nowrap;
+}
+.step:hover { border-color: var(--border2); color: var(--text2); }
+.step.active {
+  background: var(--pri-bg);
+  border-color: rgba(124,58,237,0.5);
+  color: var(--pri-light);
+  font-weight: 600;
+}
+.step.done {
+  background: var(--acc-bg);
+  border-color: rgba(16,185,129,0.4);
+  color: var(--acc-light);
+}
+.step-num {
+  width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700;
+  background: var(--surface3);
+  color: var(--text3);
+  flex-shrink: 0;
+}
+.step.active .step-num { background: var(--pri); color: #fff; }
+.step.done .step-num { background: var(--acc); color: #fff; }
+
+/* ===== SECTIONS ===== */
+.section { display: none; animation: fadeIn .3s ease; }
+.section.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ===== CARDS ===== */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+  transition: border-color .2s;
+}
+.card:hover { border-color: var(--border2); }
+.card-title {
+  font-size: 15px; font-weight: 600; color: var(--text);
+  margin-bottom: 1.25rem;
+  display: flex; align-items: center; gap: 10px;
+}
+.card-title .icon {
+  width: 32px; height: 32px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px;
+  background: var(--surface2);
+  flex-shrink: 0;
+}
+
+/* ===== GRIDS ===== */
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+
+/* ===== FIELDS ===== */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label {
+  font-size: 11px; color: var(--text3);
+  font-weight: 600; text-transform: uppercase; letter-spacing: .6px;
+}
+.field input,
+.field textarea,
+.field select {
+  padding: 10px 13px;
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  font-size: 14px;
+  background: var(--surface2);
+  color: var(--text);
+  font-family: inherit;
+  width: 100%;
+  transition: border-color .2s, box-shadow .2s;
+}
+.field input::placeholder,
+.field textarea::placeholder { color: var(--text3); }
+.field input:focus,
+.field textarea:focus,
+.field select:focus {
+  outline: none;
+  border-color: var(--pri);
+  box-shadow: 0 0 0 3px rgba(124,58,237,.15);
+}
+.field textarea { resize: vertical; min-height: 85px; line-height: 1.6; }
+.field select option { background: var(--surface2); }
+
+/* ===== EXP ITEMS ===== */
+.exp-item {
+  background: var(--surface2);
+  border-radius: var(--radius);
+  padding: 1.1rem;
+  margin-bottom: .75rem;
+  border: 1px solid var(--border);
+}
+.exp-item-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: .9rem;
+}
+.exp-item-header h4 { font-size: 13px; font-weight: 600; color: var(--text2); }
+
+/* ===== BUTTONS ===== */
+.btn {
+  padding: 10px 22px;
+  border-radius: var(--radius);
+  font-size: 14px; font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all .2s;
+  font-family: inherit;
+  display: inline-flex; align-items: center; gap: 7px;
+}
+.btn:active { transform: scale(0.98); }
+.btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+.btn-primary {
+  background: var(--pri);
+  color: #fff;
+  border-color: var(--pri-dark);
+}
+.btn-primary:hover:not(:disabled) { background: var(--pri-dark); }
+
+.btn-secondary {
+  background: var(--surface2);
+  color: var(--text2);
+  border-color: var(--border2);
+}
+.btn-secondary:hover:not(:disabled) { background: var(--surface3); color: var(--text); }
+
+.btn-accent {
+  background: var(--acc);
+  color: #fff;
+  border-color: #059669;
+}
+.btn-accent:hover:not(:disabled) { background: #059669; }
+
+.btn-add {
+  background: transparent;
+  color: var(--pri-light);
+  border-color: rgba(124,58,237,.3);
+  font-size: 13px; padding: 8px 16px;
+}
+.btn-add:hover { background: var(--pri-bg); }
+
+.btn-remove {
+  background: transparent;
+  color: #f87171;
+  border-color: rgba(239,68,68,.3);
+  font-size: 12px; padding: 5px 12px;
+}
+.btn-remove:hover { background: rgba(239,68,68,.1); }
+
+.btn-generate {
+  background: linear-gradient(135deg, var(--pri), var(--acc));
+  color: #fff;
+  border: none;
+  font-size: 15px; padding: 13px 28px;
+  box-shadow: 0 4px 20px rgba(124,58,237,.4);
+}
+.btn-generate:hover:not(:disabled) {
+  box-shadow: 0 6px 28px rgba(124,58,237,.5);
+  transform: translateY(-1px);
+}
+
+/* ===== NAV BUTTONS ===== */
+.nav-btns {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 1.5rem; gap: 12px; flex-wrap: wrap;
+}
+
+/* ===== LOADING STATE ===== */
+.generating {
+  text-align: center;
+  padding: 4rem 1rem;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+}
+.generating h3 { font-size: 20px; font-weight: 600; margin-bottom: .5rem; }
+.generating p { color: var(--text2); font-size: 14px; }
+.spinner {
+  width: 52px; height: 52px;
+  border: 3px solid var(--surface3);
+  border-top-color: var(--pri);
+  border-right-color: var(--acc);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 1.5rem;
+}
+.loading-steps { margin-top: 1.5rem; display: flex; flex-direction: column; gap: 8px; }
+.loading-step {
+  font-size: 13px; color: var(--text3);
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.loading-step.active { color: var(--pri-light); }
+.loading-step.done { color: var(--acc-light); }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ===== SUCCESS BAR ===== */
+.success-bar {
+  background: linear-gradient(135deg, var(--acc-bg), var(--pri-bg));
+  border: 1px solid rgba(16,185,129,.3);
+  border-radius: var(--radius-lg);
+  padding: 1.1rem 1.4rem;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px;
+  margin-bottom: 1rem;
+}
+.success-bar-text p { font-size: 14px; font-weight: 700; color: var(--acc-light); }
+.success-bar-text small { font-size: 12px; color: var(--text2); }
+.success-bar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ===== ERROR MESSAGE ===== */
+.error-msg {
+  background: rgba(239,68,68,.1);
+  border: 1px solid rgba(239,68,68,.3);
+  color: #fca5a5;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  font-size: 14px;
+  margin-top: 1rem;
+}
+
+/* ===== CV PREVIEW ===== */
+.cv-preview-wrapper {
+  background: #fff;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,.4);
+}
+
+/* CV STYLES (rendered inside preview) */
+.cv-header {
+  background: linear-gradient(135deg, #4c1d95 0%, #065f46 100%);
+  padding: 2rem 2.2rem;
+  color: #fff;
+}
+.cv-header h1 {
+  font-size: clamp(1.3rem, 4vw, 1.9rem);
+  font-weight: 700; margin-bottom: .2rem; color: #fff;
+}
+.cv-header > p { font-size: 14px; opacity: .85; margin-bottom: .9rem; color: #e9d5ff; }
+.cv-contacts {
+  display: flex; flex-wrap: wrap; gap: 14px;
+  font-size: 12px; opacity: .9;
+}
+.cv-contacts span { display: flex; align-items: center; gap: 5px; }
+.cv-body { padding: 1.6rem 2.2rem; background: #fff; }
+.cv-section { margin-bottom: 1.5rem; }
+.cv-section h2 {
+  font-size: 11px; font-weight: 700;
+  color: #6d28d9;
+  text-transform: uppercase; letter-spacing: 1.5px;
+  border-bottom: 2px solid #ede9fe;
+  padding-bottom: 5px; margin-bottom: .8rem;
+}
+.cv-section p, .cv-section li {
+  font-size: 13px; color: #1f2937; line-height: 1.65;
+}
+.cv-section ul { padding-left: 1.1rem; }
+.cv-section li { margin-bottom: 3px; }
+.cv-exp { margin-bottom: .9rem; }
+.cv-exp-header {
+  display: flex; justify-content: space-between;
+  flex-wrap: wrap; gap: 5px; margin-bottom: 3px;
+}
+.cv-exp-title { font-weight: 700; font-size: 13px; color: #111827; }
+.cv-exp-date {
+  font-size: 11px; color: #6b7280;
+  background: #f3f4f6; padding: 2px 10px;
+  border-radius: 20px; font-weight: 500;
+}
+.cv-exp-company { font-size: 12px; color: #6b7280; margin-bottom: 4px; }
+.cv-skills { display: flex; flex-wrap: wrap; gap: 6px; }
+.cv-skill {
+  background: #ede9fe; color: #5b21b6;
+  padding: 4px 12px; border-radius: 20px;
+  font-size: 12px; font-weight: 600;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 520px) {
+  .steps { gap: 4px; }
+  .step { padding: 8px; font-size: 11px; min-width: 70px; }
+  .step span { display: none; }
+  .nav-btns { flex-direction: column-reverse; align-items: stretch; }
+  .nav-btns .btn { text-align: center; justify-content: center; }
+  .success-bar { flex-direction: column; align-items: flex-start; }
+  .cv-body { padding: 1.2rem; }
+  .cv-header { padding: 1.4rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="badge">✨ IA + ATS + PDF</div>
+    <h1>Generador de CV Profesional</h1>
+    <p>Completá tus datos y nuestra IA crea un CV optimizado, listo para aplicar a empleos hoy</p>
+  </div>
+
+  <!-- STEPPER -->
+  <div class="steps">
+    <div class="step active" id="s1"><div class="step-num">1</div><span>Datos personales</span></div>
+    <div class="step" id="s2"><div class="step-num">2</div><span>Experiencia</span></div>
+    <div class="step" id="s3"><div class="step-num">3</div><span>Educación</span></div>
+    <div class="step" id="s4"><div class="step-num">4</div><span>Habilidades</span></div>
+    <div class="step" id="s5"><div class="step-num">5</div><span>Generar CV</span></div>
+  </div>
+
+  <!-- PASO 1: DATOS PERSONALES -->
+  <div class="section active" id="sec1">
+    <div class="card">
+      <div class="card-title"><div class="icon">👤</div> Información personal</div>
+      <div class="grid-2" style="margin-bottom:12px">
+        <div class="field">
+          <label>Nombre completo *</label>
+          <input id="nombre" placeholder="Ej: Laura García Martínez" />
+        </div>
+        <div class="field">
+          <label>Cargo deseado / Título profesional *</label>
+          <input id="cargo" placeholder="Ej: Desarrolladora Full Stack" />
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:12px">
+        <div class="field">
+          <label>Correo electrónico *</label>
+          <input id="email" type="email" placeholder="tu@correo.com" />
+        </div>
+        <div class="field">
+          <label>Teléfono</label>
+          <input id="tel" placeholder="+57 300 000 0000" />
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:12px">
+        <div class="field">
+          <label>Ciudad / País</label>
+          <input id="ciudad" placeholder="Medellín, Colombia" />
+        </div>
+        <div class="field">
+          <label>LinkedIn</label>
+          <input id="linkedin" placeholder="linkedin.com/in/tuusuario" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Perfil profesional (opcional — la IA lo mejorará)</label>
+        <textarea id="perfil" placeholder="Ej: 5 años de experiencia en desarrollo web, especialista en React y Node.js..."></textarea>
+      </div>
+    </div>
+    <div class="nav-btns">
+      <div></div>
+      <button class="btn btn-primary" onclick="goTo(2)">Siguiente: Experiencia →</button>
+    </div>
+  </div>
+
+  <!-- PASO 2: EXPERIENCIA -->
+  <div class="section" id="sec2">
+    <div class="card">
+      <div class="card-title"><div class="icon">💼</div> Experiencia laboral</div>
+      <div id="exp-list">
+        <div class="exp-item" id="exp-0">
+          <div class="exp-item-header">
+            <h4>Empleo 1</h4>
+          </div>
+          <div class="grid-2" style="margin-bottom:10px">
+            <div class="field"><label>Empresa *</label><input class="exp-empresa" placeholder="Nombre de la empresa" /></div>
+            <div class="field"><label>Cargo *</label><input class="exp-cargo" placeholder="Tu cargo / rol" /></div>
+          </div>
+          <div class="grid-3" style="margin-bottom:10px">
+            <div class="field"><label>Fecha inicio</label><input class="exp-inicio" placeholder="Ene 2022" /></div>
+            <div class="field"><label>Fecha fin</label><input class="exp-fin" placeholder="Actualidad" /></div>
+            <div class="field"><label>Modalidad</label>
+              <select class="exp-modal">
+                <option>Presencial</option><option>Remoto</option><option>Híbrido</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Logros y responsabilidades clave</label>
+            <textarea class="exp-logros" placeholder="Ej: Lideré equipo de 5 personas, aumenté las ventas un 30%, implementé CI/CD..."></textarea>
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-add" onclick="addExp()">+ Agregar empleo</button>
+    </div>
+    <div class="nav-btns">
+      <button class="btn btn-secondary" onclick="goTo(1)">← Atrás</button>
+      <button class="btn btn-primary" onclick="goTo(3)">Siguiente: Educación →</button>
+    </div>
+  </div>
+
+  <!-- PASO 3: EDUCACIÓN -->
+  <div class="section" id="sec3">
+    <div class="card">
+      <div class="card-title"><div class="icon">🎓</div> Educación</div>
+      <div id="edu-list">
+        <div class="exp-item" id="edu-0">
+          <div class="grid-2" style="margin-bottom:10px">
+            <div class="field"><label>Institución *</label><input class="edu-inst" placeholder="Universidad / Instituto" /></div>
+            <div class="field"><label>Título obtenido *</label><input class="edu-titulo" placeholder="Ing. Sistemas / Técnico en..." /></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>Año inicio</label><input class="edu-inicio" placeholder="2018" /></div>
+            <div class="field"><label>Año fin / Esperado</label><input class="edu-fin" placeholder="2023" /></div>
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-add" onclick="addEdu()">+ Agregar educación</button>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="icon">🏅</div> Certificaciones (opcional)</div>
+      <div class="field">
+        <textarea id="certs" placeholder="Ej: AWS Certified Developer (2023), Scrum Master (2022)..." style="min-height:70px"></textarea>
+      </div>
+    </div>
+    <div class="nav-btns">
+      <button class="btn btn-secondary" onclick="goTo(2)">← Atrás</button>
+      <button class="btn btn-primary" onclick="goTo(4)">Siguiente: Habilidades →</button>
+    </div>
+  </div>
+
+  <!-- PASO 4: HABILIDADES -->
+  <div class="section" id="sec4">
+    <div class="card">
+      <div class="card-title"><div class="icon">⚡</div> Habilidades técnicas</div>
+      <div class="field">
+        <label>Tecnologías, herramientas, lenguajes, frameworks</label>
+        <textarea id="skills-tec" placeholder="Ej: JavaScript, React, Node.js, Python, SQL, AWS, Docker, Git, Figma..." style="min-height:80px"></textarea>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="icon">🤝</div> Habilidades blandas</div>
+      <div class="field">
+        <textarea id="skills-soft" placeholder="Ej: Liderazgo, comunicación efectiva, trabajo en equipo, resolución de problemas..." style="min-height:70px"></textarea>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="icon">🌎</div> Idiomas</div>
+      <div class="field">
+        <textarea id="idiomas" placeholder="Ej: Español (nativo), Inglés (B2), Portugués (básico)..." style="min-height:65px"></textarea>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="icon">🎯</div> Objetivo profesional</div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Sector / Industria</label>
+          <select id="sector">
+            <option value="">-- Seleccionar --</option>
+            <option>Tecnología / Software</option>
+            <option>Finanzas / Banca</option>
+            <option>Salud / Farmacéutica</option>
+            <option>Marketing / Publicidad</option>
+            <option>Educación</option>
+            <option>Manufactura / Industria</option>
+            <option>Retail / Comercio</option>
+            <option>Logística / Supply Chain</option>
+            <option>Consultoría</option>
+            <option>Otro</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Nivel / Seniority</label>
+          <select id="nivel">
+            <option>Junior (0-2 años)</option>
+            <option>Mid-level (2-5 años)</option>
+            <option>Senior (5+ años)</option>
+            <option>Lead / Manager</option>
+            <option>Director / C-Level</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="nav-btns">
+      <button class="btn btn-secondary" onclick="goTo(3)">← Atrás</button>
+      <button class="btn btn-generate" onclick="generarCV()">✨ Generar mi CV con IA</button>
+    </div>
+  </div>
+
+  <!-- PASO 5: RESULTADO -->
+  <div class="section" id="sec5">
+    <div id="gen-loading" style="display:none">
+      <div class="generating">
+        <div class="spinner"></div>
+        <h3>Creando tu CV profesional...</h3>
+        <p>La IA está optimizando tu perfil para el mercado actual</p>
+        <div class="loading-steps">
+          <div class="loading-step active" id="ls1">⚙ Analizando tu perfil</div>
+          <div class="loading-step" id="ls2">✍ Redactando contenido optimizado</div>
+          <div class="loading-step" id="ls3">🎨 Aplicando formato profesional</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="gen-result" style="display:none">
+      <div class="success-bar">
+        <div class="success-bar-text">
+          <p>¡Tu CV está listo!</p>
+          <small>Generado con IA · Optimizado para ATS · Formato profesional</small>
+        </div>
+        <div class="success-bar-actions">
+          <button class="btn btn-secondary" onclick="goTo(1)" style="font-size:13px">✏ Editar</button>
+          <button class="btn btn-accent" onclick="descargarPDF()" id="btn-pdf">⬇ Descargar PDF</button>
+        </div>
+      </div>
+      <div class="cv-preview-wrapper" id="cv-preview-content"></div>
+    </div>
+
+    <div id="gen-error" style="display:none" class="error-msg"></div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+let expCount = 1, eduCount = 1;
+
+// ===== NAVEGACIÓN =====
+function goTo(n) {
+  if (n === 2 && !document.getElementById('nombre').value.trim()) {
+    alert('Por favor ingresá tu nombre completo antes de continuar.');
+    return;
+  }
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('sec' + n).classList.add('active');
+  document.querySelectorAll('.step').forEach((s, i) => {
+    s.classList.remove('active', 'done');
+    if (i + 1 < n) s.classList.add('done');
+    if (i + 1 === n) s.classList.add('active');
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ===== AGREGAR EXPERIENCIA =====
+function addExp() {
+  const id = expCount++;
+  const div = document.createElement('div');
+  div.className = 'exp-item';
+  div.id = 'exp-' + id;
+  div.innerHTML = `
+    <div class="exp-item-header">
+      <h4>Empleo ${id + 1}</h4>
+      <button class="btn btn-remove" onclick="document.getElementById('exp-${id}').remove()">✕ Eliminar</button>
+    </div>
+    <div class="grid-2" style="margin-bottom:10px">
+      <div class="field"><label>Empresa *</label><input class="exp-empresa" placeholder="Nombre de la empresa"/></div>
+      <div class="field"><label>Cargo *</label><input class="exp-cargo" placeholder="Tu cargo / rol"/></div>
+    </div>
+    <div class="grid-3" style="margin-bottom:10px">
+      <div class="field"><label>Fecha inicio</label><input class="exp-inicio" placeholder="Ene 2022"/></div>
+      <div class="field"><label>Fecha fin</label><input class="exp-fin" placeholder="Actualidad"/></div>
+      <div class="field"><label>Modalidad</label>
+        <select class="exp-modal"><option>Presencial</option><option>Remoto</option><option>Híbrido</option></select>
+      </div>
+    </div>
+    <div class="field">
+      <label>Logros y responsabilidades</label>
+      <textarea class="exp-logros" placeholder="Describe tus principales logros..."></textarea>
+    </div>`;
+  document.getElementById('exp-list').appendChild(div);
+}
+
+// ===== AGREGAR EDUCACIÓN =====
+function addEdu() {
+  const id = eduCount++;
+  const div = document.createElement('div');
+  div.className = 'exp-item';
+  div.id = 'edu-' + id;
+  div.innerHTML = `
+    <div class="exp-item-header">
+      <h4>Educación ${id + 1}</h4>
+      <button class="btn btn-remove" onclick="document.getElementById('edu-${id}').remove()">✕ Eliminar</button>
+    </div>
+    <div class="grid-2" style="margin-bottom:10px">
+      <div class="field"><label>Institución *</label><input class="edu-inst" placeholder="Universidad / Instituto"/></div>
+      <div class="field"><label>Título obtenido *</label><input class="edu-titulo" placeholder="Ing. de Sistemas..."/></div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label>Año inicio</label><input class="edu-inicio" placeholder="2018"/></div>
+      <div class="field"><label>Año fin</label><input class="edu-fin" placeholder="2023"/></div>
+    </div>`;
+  document.getElementById('edu-list').appendChild(div);
+}
+
+// ===== RECOLECTAR DATOS =====
+function recolectarDatos() {
+  const exps = [];
+  document.querySelectorAll('#exp-list .exp-item').forEach(el => {
+    const empresa = el.querySelector('.exp-empresa')?.value || '';
+    if (empresa.trim()) {
+      exps.push({
+        empresa,
+        cargo: el.querySelector('.exp-cargo')?.value || '',
+        inicio: el.querySelector('.exp-inicio')?.value || '',
+        fin: el.querySelector('.exp-fin')?.value || '',
+        modalidad: el.querySelector('.exp-modal')?.value || '',
+        logros: el.querySelector('.exp-logros')?.value || ''
+      });
+    }
+  });
+
+  const edus = [];
+  document.querySelectorAll('#edu-list .exp-item').forEach(el => {
+    const inst = el.querySelector('.edu-inst')?.value || '';
+    if (inst.trim()) {
+      edus.push({
+        institucion: inst,
+        titulo: el.querySelector('.edu-titulo')?.value || '',
+        inicio: el.querySelector('.edu-inicio')?.value || '',
+        fin: el.querySelector('.edu-fin')?.value || ''
+      });
+    }
+  });
+
+  return {
+    nombre: document.getElementById('nombre').value,
+    cargo: document.getElementById('cargo').value,
+    email: document.getElementById('email').value,
+    tel: document.getElementById('tel').value,
+    ciudad: document.getElementById('ciudad').value,
+    linkedin: document.getElementById('linkedin').value,
+    perfil: document.getElementById('perfil').value,
+    experiencias: exps,
+    educacion: edus,
+    certificaciones: document.getElementById('certs').value,
+    skillsTec: document.getElementById('skills-tec').value,
+    skillsSoft: document.getElementById('skills-soft').value,
+    idiomas: document.getElementById('idiomas').value,
+    sector: document.getElementById('sector').value,
+    nivel: document.getElementById('nivel').value
+  };
+}
+
+// ===== LOADING ANIMATION =====
+function animateLoadingSteps() {
+  const steps = ['ls1', 'ls2', 'ls3'];
+  let i = 0;
+  const interval = setInterval(() => {
+    if (i > 0) {
+      document.getElementById(steps[i - 1])?.classList.replace('active', 'done');
+    }
+    if (i < steps.length) {
+      document.getElementById(steps[i])?.classList.add('active');
+      i++;
+    } else {
+      clearInterval(interval);
+    }
+  }, 1800);
+  return interval;
+}
+
+// ===== GENERAR CV =====
+async function generarCV() {
+  const datos = recolectarDatos();
+  if (!datos.nombre || !datos.cargo) {
+    alert('Completá al menos el nombre y el cargo deseado.');
+    return;
+  }
+
+  goTo(5);
+  document.getElementById('gen-loading').style.display = 'block';
+  document.getElementById('gen-result').style.display = 'none';
+  document.getElementById('gen-error').style.display = 'none';
+
+  // Reset loading steps
+  ['ls1','ls2','ls3'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.className = 'loading-step'; }
+  });
+  document.getElementById('ls1')?.classList.add('active');
+
+  const loadingInterval = animateLoadingSteps();
+
+  try {
+    const response = await fetch('/api/generate-cv', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ datos })
+    });
+
+    clearInterval(loadingInterval);
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || 'Error al generar el CV');
+    }
+
+    // Limpiar posible markdown del response
+    let cvHtml = result.cvHtml
+      .replace(/^```html\n?/, '')
+      .replace(/^```\n?/, '')
+      .replace(/\n?```$/, '')
+      .trim();
+
+    document.getElementById('cv-preview-content').innerHTML = cvHtml;
+    document.getElementById('gen-loading').style.display = 'none';
+    document.getElementById('gen-result').style.display = 'block';
+
+  } catch (error) {
+    clearInterval(loadingInterval);
+    document.getElementById('gen-loading').style.display = 'none';
+    document.getElementById('gen-error').style.display = 'block';
+    document.getElementById('gen-error').innerHTML =
+      `<strong>Error al generar el CV:</strong> ${error.message}<br><small>Verificá tu conexión e intentá de nuevo.</small>`;
+  }
+}
+
+// ===== DESCARGAR PDF =====
+function descargarPDF() {
+  const btn = document.getElementById('btn-pdf');
+  btn.textContent = '⏳ Generando...';
+  btn.disabled = true;
+
+  const nombre = document.getElementById('nombre').value || 'Mi_CV';
+  const el = document.getElementById('cv-preview-content');
+
+  const opt = {
+    margin: [12, 12, 12, 12],
+    filename: nombre.replace(/\s+/g, '_') + '_CV.pdf',
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+  };
+
+  html2pdf().set(opt).from(el).save().then(() => {
+    btn.innerHTML = '⬇ Descargar PDF';
+    btn.disabled = false;
+  }).catch(err => {
+    console.error(err);
+    btn.innerHTML = '⬇ Descargar PDF';
+    btn.disabled = false;
+  });
+}
+</script>
+</body>
+</html>
